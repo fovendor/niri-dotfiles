@@ -117,11 +117,21 @@ stat = "ram_pct"
 visualization = "none"
 
 [widget.media]
-artist_first = true
-hide_album_art = true
-max_length = 160
-title_scroll = "on_hover"
-hide_when_no_media = true
+type = "audio_visualizer"
+width = 82
+capsule_padding = 4
+bands = 13
+mirrored = true
+centered = true
+color_1 = "secondary"
+color_2 = "primary"
+show_when_idle = true
+
+[widget.media.actions]
+left = "panel-toggle control-center media"
+right = "media toggle"
+back = "media previous"
+forward = "media next"
 
 [widget.tray]
 drawer = true
