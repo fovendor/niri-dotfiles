@@ -908,6 +908,9 @@ in
   services.tumbler.enable = true;
   programs.noctalia = {
     enable = true;
+    package = noctaliaFlake.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [ ./noctalia/home-weather.patch ];
+    });
     systemd.enable = true;
   };
   systemd.user.services.noctalia = {
