@@ -6,7 +6,7 @@
 
 let
   noctaliaFlake = builtins.getFlake "github:noctalia-dev/noctalia-shell/0fcaa49875bf0c994bb5c604320454ef72e6ba8b";
-  llmAgentsFlake = builtins.getFlake "github:numtide/llm-agents.nix/1bd66a577d1f975927ddfed1a30b2cb19dba1ddc";
+  llmAgentsFlake = builtins.getFlake "github:numtide/llm-agents.nix/557a17f7b72887c309f03487a8085bbf349127ba";
   chatgptDesktopPkg = llmAgentsFlake.packages.${pkgs.stdenv.hostPlatform.system}.chatgpt;
   mattermostDesktopPkg = (builtins.getFlake "github:NixOS/nixpkgs/13043924aaa7375ce482ebe2494338e058282925").legacyPackages.${pkgs.stdenv.hostPlatform.system}.mattermost-desktop;
   yandexBrowserFlake = builtins.getFlake "github:miuirussia/yandex-browser.nix/a0002833425d8c83ed8279ef4cee38b3d4096c82";
