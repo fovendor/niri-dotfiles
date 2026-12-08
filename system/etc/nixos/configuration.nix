@@ -5,7 +5,15 @@
 { config, pkgs, lib, ... }:
 
 let
-  noctaliaFlake = builtins.getFlake "github:noctalia-dev/noctalia-shell/0fcaa49875bf0c994bb5c604320454ef72e6ba8b";
+  # Noctalia 5.7.0 uses its own locked nixpkgs for the shell package.
+  noctaliaFlake = builtins.getFlake "github:noctalia-dev/noctalia/e0a4374110154eda3c0d012f70a4e375f0f33a27";
+  noctaliaPlugins = builtins.fetchTree {
+    type = "github";
+    owner = "noctalia-dev";
+    repo = "official-plugins";
+    rev = "b5d3e2d73b66e70e13474284592aa88bbc2a51d7";
+    narHash = "sha256-W8zVMxjtiAtZa7gPaQN6G02Fa13WGvVIZAEV3OTlXCE=";
+  };
   llmAgentsFlake = builtins.getFlake "github:numtide/llm-agents.nix/557a17f7b72887c309f03487a8085bbf349127ba";
   chatgptDesktopPkg = llmAgentsFlake.packages.${pkgs.stdenv.hostPlatform.system}.chatgpt;
   mattermostDesktopPkg = (builtins.getFlake "github:NixOS/nixpkgs/13043924aaa7375ce482ebe2494338e058282925").legacyPackages.${pkgs.stdenv.hostPlatform.system}.mattermost-desktop;
@@ -898,7 +906,15 @@ in
   };
   services.gvfs.enable = true;
   services.tumbler.enable = true;
-  services.noctalia-shell.enable = true;
+  programs.noctalia = {
+    enable = true;
+    systemd.enable = true;
+  };
+  systemd.user.services.noctalia = {
+    conflicts = [ "noctalia-shell.service" ];
+    after = [ "noctalia-shell.service" ];
+  };
+  environment.etc."noctalia/plugins/screen_recorder".source = "${noctaliaPlugins}/screen_recorder";
   services.flatpak.enable = true;
   services.happ = {
     enable = true;
@@ -926,6 +942,8 @@ in
     useUserPackages = true;
     users.fovendor = { pkgs, ... }: {
       home.stateVersion = "25.11";
+      xdg.configFile."noctalia/config.toml".source = ./noctalia/config.toml;
+      xdg.configFile."noctalia/palettes/Kanagawa Paper.json".source = ./noctalia/kanagawa-paper.json;
       home.file.".local/share/nautilus/scripts/Создать PDF из картинок" = {
         source = "${nautilusImagesToPdfScript}/bin/nautilus-create-images-pdf";
         executable = true;
@@ -988,6 +1006,8 @@ in
     translate-shell
     wl-screenrec
     wf-recorder
+    gpu-screen-recorder
+    brightnessctl
     xwayland-satellite
     gifski
     superfile

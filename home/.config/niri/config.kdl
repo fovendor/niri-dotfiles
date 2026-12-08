@@ -372,8 +372,8 @@ binds {
     Ctrl+Alt+V hotkey-overlay-title="Open Code Editor: Visual Studio Code" { spawn "code"; }
     Ctrl+Alt+X hotkey-overlay-title="Open Password Manager: KeePassXC" { spawn "keepassxc"; }
     Ctrl+Alt+N hotkey-overlay-title="Open File Manager: Nautilus" { spawn-sh "nautilus --new-window \"$HOME\""; }
-    Mod+D { spawn "noctalia-shell" "ipc" "call" "launcher" "toggle"; }
-    Mod+Cyrillic_ve { spawn "noctalia-shell" "ipc" "call" "launcher" "toggle"; }
+    Mod+D { spawn-sh "if command -v noctalia >/dev/null; then noctalia msg panel-toggle launcher; else noctalia-shell ipc call launcher toggle; fi"; }
+    Mod+Cyrillic_ve { spawn-sh "if command -v noctalia >/dev/null; then noctalia msg panel-toggle launcher; else noctalia-shell ipc call launcher toggle; fi"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
@@ -612,9 +612,9 @@ binds {
     // Niri capture followed by Satty annotation.
     Print { spawn "niri-annotate-screenshot"; }
 
-    // Screen Toolkit (Noctalia) recording tools.
-    Ctrl+Print { spawn-sh "noctalia-shell ipc call plugin:screen-toolkit toggle"; }
-    Alt+Print { spawn-sh "noctalia-shell ipc call plugin:screen-toolkit record"; }
+    // Noctalia screen recording.
+    Ctrl+Print { spawn-sh "if command -v noctalia >/dev/null; then noctalia msg panel-toggle control-center; else noctalia-shell ipc call plugin:screen-toolkit toggle; fi"; }
+    Alt+Print { spawn-sh "if command -v noctalia >/dev/null; then noctalia msg plugin noctalia/screen_recorder:service all toggle; else noctalia-shell ipc call plugin:screen-toolkit record; fi"; }
 
     // Applications such as remote-desktop clients and software KVM switches may
     // request that niri stops processing the keyboard shortcuts defined here

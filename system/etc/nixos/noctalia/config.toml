@@ -1,0 +1,166 @@
+[shell]
+lang = "ru"
+launch_apps_as_systemd_services = true
+avatar_path = "~/Downloads/IMG/666f3e0a650c41cf7beeb6829bbb41a4b1f17934_full (2).jpg"
+
+[shell.animation]
+speed = 1.58
+
+[shell.launcher]
+auto_paste = "off"
+pinned = ["chatgpt", "org.telegram.desktop", "Mattermost", "google-chrome", "org.kde.krita", "code", "org.godotengine.Godot4.7", "org.inkscape.Inkscape", "com.obsproject.Studio", "cc-switch"]
+
+[shell.panel]
+launcher_placement = "floating"
+launcher_position = "auto"
+control_center_placement = "floating"
+control_center_position = "auto"
+session_placement = "floating"
+
+[shell.session]
+actions = [
+  { action = "lock", shortcut = "1" },
+  { action = "logout", shortcut = "2" },
+  { action = "reboot", shortcut = "3" },
+  { action = "shutdown", shortcut = "4", variant = "destructive" },
+]
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "Kanagawa Paper"
+
+[wallpaper]
+directory = "~/Pictures/Wallpapers"
+
+[wallpaper.default]
+path = "~/Pictures/Wallpapers/siluet_lestnitsa_podem_133710_3840x2160.jpg"
+
+[notification]
+background_opacity = 0.8
+layer = "overlay"
+position = "top_center"
+
+[notification.filter.toast-duration]
+match_content = ".*"
+override_duration = 1000
+
+[audio]
+enable_overdrive = true
+spectrum_frame_rate = 100
+
+[weather]
+enabled = true
+
+[location]
+address = "Тюмень"
+
+[nightlight]
+enabled = true
+temperature_day = 4411
+temperature_night = 3911
+
+[lockscreen]
+blurred_desktop = true
+lock_before_suspend = true
+
+[bar.main]
+position = "top"
+background_opacity = 0.0
+margin_ends = 4
+margin_edge = 0
+padding = 2
+font_family = "Montserrat"
+font_scale = 0.9
+font_weight = 500
+capsule = true
+shadow = false
+start = ["workspaces", "media"]
+center = ["clock", "notifications", "keyboard_layout"]
+end = ["group:system-monitor", "tray", "battery", "volume", "session"]
+
+[[bar.main.capsule_group]]
+id = "system-monitor"
+members = ["cpu", "cpu-temp", "ram"]
+
+[bar.main.actions]
+middle = "panel-toggle launcher"
+scroll_up = "workspace-switch prev"
+scroll_down = "workspace-switch next"
+
+[bar.main.dead_zone.actions]
+middle = "panel-toggle launcher"
+right = "panel-toggle control-center"
+scroll_up = "workspace-switch prev"
+scroll_down = "workspace-switch next"
+
+[widget.workspaces]
+font_scale = 1.27
+
+[widget.clock]
+format = "{:%H:%M, %a, %d %B}"
+
+[widget.cpu]
+type = "sysmon"
+stat = "cpu_usage"
+visualization = "none"
+
+[widget.cpu-temp]
+type = "sysmon"
+stat = "cpu_temp"
+glyph = "temperature"
+visualization = "none"
+
+[widget.ram]
+type = "sysmon"
+stat = "ram_pct"
+visualization = "none"
+
+[widget.media]
+artist_first = true
+hide_album_art = true
+max_length = 160
+title_scroll = "on_hover"
+hide_when_no_media = true
+
+[widget.tray]
+drawer = true
+scale = 1.2
+colorize_icons = true
+icon_type = "symbolic"
+pinned = ["Telegram Desktop", "AmneziaVPN", "ChatGPT", "tray-icon tray app cc-switch", "Telegram Desktop (950)"]
+
+[widget.volume]
+hide_label_when_muted = true
+
+[widget.volume.actions]
+middle = "exec pwvucontrol || pavucontrol"
+scroll_up = "volume-up"
+scroll_down = "volume-down"
+
+[plugins]
+enabled = ["noctalia/screen_recorder"]
+
+[[plugins.source]]
+name = "official"
+kind = "path"
+location = "/etc/noctalia/plugins"
+enabled = true
+
+[plugin_settings."noctalia/screen_recorder"]
+video_source = "portal"
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[[control_center.shortcuts]]
+type = "noctalia/screen_recorder:toggle"
+
+[[control_center.shortcuts]]
+type = "session"
