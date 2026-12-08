@@ -909,7 +909,10 @@ in
   programs.noctalia = {
     enable = true;
     package = noctaliaFlake.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [ ./noctalia/home-weather.patch ];
+      patches = (old.patches or []) ++ [
+        ./noctalia/home-weather.patch
+        ./noctalia/compact-notification-actions.patch
+      ];
     });
     systemd.enable = true;
   };

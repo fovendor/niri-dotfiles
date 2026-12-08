@@ -37,9 +37,11 @@ directory = "~/Pictures/Wallpapers"
 path = "~/Pictures/Wallpapers/siluet_lestnitsa_podem_133710_3840x2160.jpg"
 
 [notification]
-background_opacity = 0.8
+background_opacity = 1.0
 layer = "overlay"
 position = "top_center"
+show_progress_bar = false
+width = 440
 
 [notification.filter.toast-duration]
 match_content = ".*"
@@ -81,7 +83,7 @@ end = ["group:system-monitor", "tray", "battery", "volume", "session"]
 
 [[bar.main.capsule_group]]
 id = "system-monitor"
-members = ["cpu", "cpu-temp", "ram"]
+members = ["cpu", "cpu-temp", "gpu-usage", "gpu-vram"]
 
 [bar.main.actions]
 middle = "panel-toggle launcher"
@@ -111,9 +113,14 @@ stat = "cpu_temp"
 glyph = "temperature"
 visualization = "none"
 
-[widget.ram]
+[widget.gpu-usage]
 type = "sysmon"
-stat = "ram_pct"
+stat = "gpu_usage"
+visualization = "none"
+
+[widget.gpu-vram]
+type = "sysmon"
+stat = "gpu_vram"
 visualization = "none"
 
 [widget.media]

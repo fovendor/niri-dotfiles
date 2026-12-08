@@ -1,0 +1,80 @@
+--- a/src/shell/notification/notification_toast.cpp
++++ b/src/shell/notification/notification_toast.cpp
+@@ -66,6 +66,7 @@
+   }
+   constexpr std::string_view kNoctaliaGlyphIconPrefix = "noctalia-glyph:";
+   constexpr float kIconTextGap = Style::spaceSm;
++  constexpr float kActionButtonHeight = 26.0F;
+   constexpr float kActionGap = Style::spaceXs;
+   constexpr float kActionRowGap = Style::spaceSm;
+   std::string fallbackActionLabel() { return i18n::tr("notifications.actions.fallback"); }
+@@ -336,7 +337,10 @@
+     return ui::button({
+         .text = std::string(label),
+         .fontSize = Style::fontSizeCaption * scale,
++        .controlHeight = kActionButtonHeight * scale,
+         .variant = ButtonVariant::Default,
++        .paddingV = 0.0F,
++        .paddingH = Style::spaceSm * scale,
+     });
+   }
+ 
+@@ -384,11 +388,19 @@
+     container.setAlign(FlexAlign::Stretch);
+     container.setJustify(FlexJustify::Start);
+     container.setGap(actionGap(scale));
++    container.setPadding(Style::spaceXs * scale, 0.0F, 0.0F, 0.0F);
+ 
+     const float maxRowWidth = notificationTextMaxWidth(scale, width, true);
+ 
+     auto rows = wrapButtonsIntoRows(renderer, buttons, maxRowWidth, actionGap(scale));
+-    populateRowContainer(container, std::move(rows), maxRowWidth, actionGap(scale));
++    for (auto& rowButtons : rows) {
++      auto row = ui::row({.align = FlexAlign::Center, .gap = actionGap(scale)});
++      for (auto& button : rowButtons) {
++        button->setMaxWidth(maxRowWidth);
++        row->addChild(std::move(button));
++      }
++      container.addChild(std::move(row));
++    }
+ 
+     container.setSize(maxRowWidth, 0.0F);
+     container.layout(renderer);
+@@ -442,6 +454,7 @@
+     auto textColumn = ui::column(
+         {
+             .align = FlexAlign::Stretch,
++            .gap = Style::spaceXs * scale,
+             .width = textMaxWidth,
+         },
+         ui::label({
+@@ -469,9 +482,7 @@
+     auto buttons = shouldShowNotificationActions(config) ? collectNotificationActionButtons(actions, scale)
+                                                          : std::vector<std::unique_ptr<Button>>{};
+     if (!buttons.empty()) {
+-      auto actionsRow = ui::column({
+-          .padding = Style::spaceXs * scale,
+-      });
++      auto actionsRow = ui::column({});
+       layoutNotificationActionsRow(renderer, *actionsRow, buttons, scale, width);
+       textColumn->addChild(std::move(actionsRow));
+     }
+@@ -2770,6 +2781,7 @@
+   auto textColumn = ui::column(
+       {
+           .align = FlexAlign::Stretch,
++          .gap = Style::spaceXs * scale,
+           .width = textMaxWidth,
+       },
+       ui::label({
+@@ -2828,9 +2840,7 @@
+       }
+ 
+       if (!buttons.empty()) {
+-        actionsRow = ui::column({
+-            .padding = Style::spaceXs * scale,
+-        });
++        actionsRow = ui::column({});
+         layoutNotificationActionsRow(renderer, *actionsRow, buttons, scale, width);
+       }
+     }
