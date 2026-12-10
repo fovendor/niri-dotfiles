@@ -1,8 +1,12 @@
 .tmp/
 *.log
 *.bak
+*.bak-*
+*.before-*
 *.swp
 *~
+__pycache__/
+*.py[cod]
 
 # Keep secrets and volatile app state out of this repo.
 home/.config/Mattermost/secure/
@@ -11,4 +15,12 @@ home/.config/Mattermost/*Cache/
 home/.config/Code/User/globalStorage/
 home/.ssh/
 secrets/
+
+# Home Manager recreates these links into the active Nix generation.
+home/.config/environment.d/10-home-manager.conf
+home/.config/fontconfig/conf.d/10-hm-fonts.conf
+home/.config/fontconfig/conf.d/52-hm-default-fonts.conf
+home/.config/systemd/user/tray.target
+home/.local/share/nautilus/scripts/Создать PDF из картинок
+home/.config/autostart/electron.desktop
 

@@ -1,40 +1,152 @@
-[shell]
-lang = "ru"
-launch_apps_as_systemd_services = true
-avatar_path = "~/Downloads/IMG/666f3e0a650c41cf7beeb6829bbb41a4b1f17934_full (2).jpg"
+[audio]
+enable_overdrive = true
+spectrum_frame_rate = 144
 
-[shell.animation]
-speed = 1.58
-
-[shell.launcher]
-auto_paste = "off"
-pinned = ["chatgpt", "org.telegram.desktop", "Mattermost", "google-chrome", "org.kde.krita", "code", "org.godotengine.Godot4.7", "org.inkscape.Inkscape", "com.obsproject.Studio", "cc-switch"]
-
-[shell.panel]
-launcher_placement = "floating"
-launcher_position = "auto"
-control_center_placement = "floating"
-control_center_position = "auto"
-session_placement = "floating"
-
-[shell.session]
-actions = [
-  { action = "lock", shortcut = "1" },
-  { action = "logout", shortcut = "2" },
-  { action = "reboot", shortcut = "3" },
-  { action = "shutdown", shortcut = "4", variant = "destructive" },
+[bar.main]
+background_opacity = 0.0
+capsule = true
+capsule_group = [
+    { accordion = false, accordion_direction = "end", border_width = 1.0, enabled = true, fill = "surface_container", id = "system-monitor", members = [ "cpu", "cpu-temp", "gpu-usage", "gpu-vram" ], opacity = 1.0, padding = 6.0, widget_spacing = 8 },
+    { id = "audio", members = [ "zyrex/nothing-ear:nothing-ear", "input_volume", "volume" ], widget_spacing = 8 }
 ]
+center = [ "clock", "notifications", "keyboard_layout" ]
+end = [ "group:audio", "group:system-monitor", "tray", "battery", "session" ]
+font_family = "Montserrat"
+font_scale = 0.90000000000000002
+font_weight = 500
+margin_edge = 0
+margin_ends = 4
+padding = 2
+position = "top"
+shadow = false
+start = [ "workspaces", "media" ]
 
-[theme]
-mode = "dark"
-source = "custom"
-custom_palette = "Kanagawa Paper"
+    [bar.main.actions]
+    middle = "panel-toggle launcher"
+    scroll_down = "workspace-switch next"
+    scroll_up = "workspace-switch prev"
 
-[wallpaper]
-directory = "~/Pictures/Wallpapers"
+    [bar.main.dead_zone.actions]
+    middle = "panel-toggle launcher"
+    right = "panel-toggle control-center"
+    scroll_down = "workspace-switch next"
+    scroll_up = "workspace-switch prev"
 
-[wallpaper.default]
-path = "~/Pictures/Wallpapers/siluet_lestnitsa_podem_133710_3840x2160.jpg"
+[calendar]
+
+[control_center]
+hidden_tabs = [
+    "media",
+    "audio",
+    "monitor",
+    "system",
+    "power",
+    "network",
+    "bluetooth",
+    "weather",
+    "calendar",
+    "notifications",
+    "screen-time"
+]
+show_avatar_border = false
+show_session_button = false
+show_shortcut_labels = false
+sidebar = "none"
+sidebar_section = "none"
+
+    [control_center.calendar]
+    show_events_card = false
+
+    [control_center.media]
+    show_visualizer = false
+
+    [[control_center.shortcuts]]
+    type = "clipboard"
+
+    [[control_center.shortcuts]]
+    type = "bluetooth"
+
+    [[control_center.shortcuts]]
+    type = "session"
+
+[location]
+address = "Тюмень"
+
+[lockscreen]
+blurred_desktop = true
+lock_before_suspend = true
+
+[lockscreen_widgets]
+schema_version = 2
+widget_order = [ "lockscreen-login-box@eDP-1", "lockscreen-login-box@HDMI-A-1" ]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 1280.0
+    cy = 1258.0
+    output = "HDMI-A-1"
+    placement_height = 1440.0
+    placement_width = 2560.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 1018.0
+    output = "eDP-1"
+    placement_height = 1200.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[nightlight]
+enabled = true
+temperature_day = 4411
+temperature_night = 3911
 
 [notification]
 background_opacity = 1.0
@@ -43,141 +155,159 @@ position = "top_center"
 show_progress_bar = false
 width = 440
 
-[notification.filter.toast-duration]
-match_content = ".*"
-override_duration = 1000
+    [notification.filter.toast-duration]
+    match_content = ".*"
+    override_duration = 1000
 
-[audio]
-enable_overdrive = true
-spectrum_frame_rate = 100
+[osd]
+hide_delay_ms = 600
+offset_y = 16
+
+[plugin_settings."zyrex/nothing-ear"]
+panel_placement = "floating"
+panel_position = "auto"
+
+[plugins]
+enabled = [ "zyrex/nothing-ear" ]
+
+    [[plugins.source]]
+    kind = "git"
+    location = "https://github.com/noctalia-dev/community-plugins.git"
+    name = "community-plugins"
+
+    # Prefer the pinned, patched build over the same plugin in the catalog.
+    [[plugins.source]]
+    kind = "path"
+    location = "/etc/noctalia/plugins"
+    name = "official"
+
+[shell]
+avatar_path = "~/.local/share/noctalia/appearance/avatar.jpg"
+lang = "ru"
+launch_apps_as_systemd_services = true
+password_style = "random"
+polkit_agent = true
+
+    [shell.animation]
+    speed = 1.5800000000000001
+
+    [shell.launcher]
+    auto_paste = "off"
+    pinned = [
+        "chatgpt",
+        "org.telegram.desktop",
+        "Mattermost",
+        "google-chrome",
+        "org.kde.krita",
+        "code",
+        "org.godotengine.Godot4.7",
+        "org.inkscape.Inkscape",
+        "com.obsproject.Studio",
+        "cc-switch"
+    ]
+
+    [shell.panel]
+    control_center_placement = "floating"
+    control_center_position = "auto"
+    launcher_placement = "floating"
+    launcher_position = "auto"
+    session_placement = "floating"
+
+    [shell.screen_corners]
+    enabled = true
+
+    [shell.session]
+    actions = [
+        { action = "lock", shortcut = "1" },
+        { action = "logout", shortcut = "2" },
+        { action = "reboot", shortcut = "3" },
+        { action = "shutdown", shortcut = "4", variant = "destructive" }
+    ]
+
+[theme]
+custom_palette = "Kanagawa Paper"
+mode = "dark"
+shell_mode = "dark"
+source = "custom"
+
+    [theme.templates]
+    builtin_ids = [ "gtk3", "gtk4", "ghostty", "kcolorscheme" ]
+
+[wallpaper]
+directory = "~/Pictures/Wallpapers"
+
+    [wallpaper.default]
+    path = "~/.local/share/noctalia/appearance/wallpaper.jpg"
 
 [weather]
 enabled = true
-
-[location]
-address = "Тюмень"
-
-[nightlight]
-enabled = true
-temperature_day = 4411
-temperature_night = 3911
-
-[lockscreen]
-blurred_desktop = true
-lock_before_suspend = true
-
-[bar.main]
-position = "top"
-background_opacity = 0.0
-margin_ends = 4
-margin_edge = 0
-padding = 2
-font_family = "Montserrat"
-font_scale = 0.9
-font_weight = 500
-capsule = true
-shadow = false
-start = ["workspaces", "media"]
-center = ["clock", "notifications", "keyboard_layout"]
-end = ["group:system-monitor", "tray", "battery", "volume", "session"]
-
-[[bar.main.capsule_group]]
-id = "system-monitor"
-members = ["cpu", "cpu-temp", "gpu-usage", "gpu-vram"]
-
-[bar.main.actions]
-middle = "panel-toggle launcher"
-scroll_up = "workspace-switch prev"
-scroll_down = "workspace-switch next"
-
-[bar.main.dead_zone.actions]
-middle = "panel-toggle launcher"
-right = "panel-toggle control-center"
-scroll_up = "workspace-switch prev"
-scroll_down = "workspace-switch next"
-
-[widget.workspaces]
-font_scale = 1.27
 
 [widget.clock]
 format = "{:%H:%M, %a, %d %B}"
 
 [widget.cpu]
-type = "sysmon"
 stat = "cpu_usage"
+type = "sysmon"
 visualization = "none"
 
 [widget.cpu-temp]
-type = "sysmon"
-stat = "cpu_temp"
 glyph = "temperature"
+stat = "cpu_temp"
+type = "sysmon"
 visualization = "none"
 
 [widget.gpu-usage]
-type = "sysmon"
 stat = "gpu_usage"
+type = "sysmon"
 visualization = "none"
 
 [widget.gpu-vram]
-type = "sysmon"
 stat = "gpu_vram"
+type = "sysmon"
 visualization = "none"
 
+[widget.input_volume]
+device = "input"
+type = "volume"
+
+[widget.input_volume.actions]
+scroll_down = "mic-volume-down"
+scroll_up = "mic-volume-up"
+
 [widget.media]
-type = "audio_visualizer"
-width = 82
-capsule_padding = 4
 bands = 13
-mirrored = true
+capsule_padding = 4
 centered = true
 color_1 = "secondary"
 color_2 = "primary"
+mirrored = true
 show_when_idle = true
+type = "audio_visualizer"
+width = 82
 
-[widget.media.actions]
-left = "panel-toggle control-center media"
-right = "media toggle"
-back = "media previous"
-forward = "media next"
+    [widget.media.actions]
+    back = "media previous"
+    forward = "media next"
+    left = "panel-toggle control-center media"
+    right = "media toggle"
 
 [widget.tray]
-drawer = true
-scale = 1.2
 colorize_icons = true
+detached_panel = true
+drawer = true
+drawer_background_opacity = 1.0
+drawer_columns = 5
 icon_type = "symbolic"
-pinned = ["Telegram Desktop", "AmneziaVPN", "ChatGPT", "tray-icon tray app cc-switch", "Telegram Desktop (950)"]
+pinned = [ "Telegram Desktop", "AmneziaVPN", "ChatGPT", "Telegram Desktop (950)", "tray-icon tray app cc-switch" ]
+scale = 1.2
 
 [widget.volume]
 hide_label_when_muted = true
 
-[widget.volume.actions]
-middle = "exec pwvucontrol || pavucontrol"
-scroll_up = "volume-up"
-scroll_down = "volume-down"
+    [widget.volume.actions]
+    middle = "exec pwvucontrol || pavucontrol"
+    scroll_down = "volume-down"
+    scroll_up = "volume-up"
 
-[plugins]
-enabled = ["noctalia/screen_recorder"]
-
-[[plugins.source]]
-name = "official"
-kind = "path"
-location = "/etc/noctalia/plugins"
-enabled = true
-
-[plugin_settings."noctalia/screen_recorder"]
-video_source = "portal"
-
-[[control_center.shortcuts]]
-type = "wifi"
-
-[[control_center.shortcuts]]
-type = "bluetooth"
-
-[[control_center.shortcuts]]
-type = "nightlight"
-
-[[control_center.shortcuts]]
-type = "noctalia/screen_recorder:toggle"
-
-[[control_center.shortcuts]]
-type = "session"
+[widget.workspaces]
+font_scale = 1.27

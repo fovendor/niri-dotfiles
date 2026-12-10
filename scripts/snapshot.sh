@@ -20,7 +20,7 @@ copy_dir() {
 
   if [[ -d "$src" ]]; then
     mkdir -p "$repo_root/$dst"
-    rsync -a --delete "$@" "$src"/ "$repo_root/$dst"/
+    rsync -a --no-devices --no-specials --delete "$@" "$src"/ "$repo_root/$dst"/
   fi
 }
 
@@ -34,10 +34,11 @@ write_command_output() {
 
 mkdir -p "$repo_root"/{system/etc/nixos,home/dotfiles,home/.config,home/.local/share,manifests,external}
 
-sudo rsync -a --delete \
+sudo rsync -a --no-devices --no-specials --delete \
   --chown="$(id -u):$(id -g)" \
-  --exclude='configuration.nix.bak-*' \
   --exclude='configuration.nix.~*~' \
+  --exclude='*.bak' --exclude='*.bak-*' --exclude='*.before-*' \
+  --exclude='__pycache__/' --exclude='*.pyc' \
   /etc/nixos/ "$repo_root/system/etc/nixos"/
 
 copy_file "$home_dir/.bashrc" "home/dotfiles/.bashrc"
@@ -54,6 +55,12 @@ do
     --exclude='*.lock' \
     --exclude='lockfile' \
     --exclude='*.log' \
+    --exclude='*.bak' --exclude='*.bak-*' --exclude='*.before-*' \
+    --exclude='__pycache__/' --exclude='*.pyc' \
+    --exclude='/10-home-manager.conf' \
+    --exclude='/conf.d/10-hm-fonts.conf' --exclude='/conf.d/52-hm-default-fonts.conf' \
+    --exclude='/user/tray.target' --exclude='/user/default.target.wants/kdeconnectd.service' \
+    --exclude='/electron.desktop' \
     --exclude='cache/' \
     --exclude='Cache/' \
     --exclude='GPUCache/' \
@@ -74,7 +81,12 @@ copy_file "$home_dir/.config/mimeapps.list" "home/.config/mimeapps.list"
 copy_file "$home_dir/.config/user-dirs.dirs" "home/.config/user-dirs.dirs"
 copy_file "$home_dir/.config/user-dirs.locale" "home/.config/user-dirs.locale"
 copy_dir "$home_dir/.local/share/applications" "home/.local/share/applications"
-copy_dir "$home_dir/.local/share/nautilus/scripts" "home/.local/share/nautilus/scripts"
+amnezia_desktop="$repo_root/home/.local/share/applications/AmneziaVPN.desktop"
+if [[ -f "$amnezia_desktop" ]]; then
+  sed -i 's|^Icon=/nix/store/.*AmneziaVPN\.png$|Icon=AmneziaVPN|' "$amnezia_desktop"
+fi
+copy_dir "$home_dir/.local/share/nautilus/scripts" "home/.local/share/nautilus/scripts" \
+  --exclude='/Создать PDF из картинок'
 
 copy_dir "$home_dir/.local/share/alien-sperm/flydigi-vader5" "external/alien-sperm/flydigi-vader5" \
   --exclude='.git/' \
@@ -104,4 +116,6 @@ if command -v codium >/dev/null 2>&1; then
   write_command_output "manifests/codium-extensions.txt" codium --list-extensions
 fi
 
-git -C "$repo_root" status --short
+if [[ -e "$repo_root/.git" ]]; then
+  git -C "$repo_root" status --short
+fi

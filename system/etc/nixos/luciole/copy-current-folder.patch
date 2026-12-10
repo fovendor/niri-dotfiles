@@ -1,0 +1,16 @@
+diff --git a/src/app/page/browser_page.cpp b/src/app/page/browser_page.cpp
+index 72acd83..4f738ca 100644
+--- a/src/app/page/browser_page.cpp
++++ b/src/app/page/browser_page.cpp
+@@ -1569,9 +1569,8 @@ luciole::ActionState BrowserPage::actionState(Action action, const luciole::Acti
+ }
+ 
+ void BrowserPage::dispatchAction(Action action) {
+-  dispatchAction(
+-      action, actionRequest(luciole::ActionRegistry::definition(action).scope == luciole::ActionScope::Targets)
+-  );
++  const auto request = actionRequest(luciole::ActionRegistry::definition(action).scope == luciole::ActionScope::Targets);
++  dispatchAction(action == Action::CopyTargetPath && request.targets.empty() ? Action::CopyPath : action, request);
+ }
+ 
+ void BrowserPage::dispatchAction(Action action, const luciole::ActionRequest& request) {

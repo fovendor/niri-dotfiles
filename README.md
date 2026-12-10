@@ -33,17 +33,18 @@ git -C ~/git/system-config commit -m "Update system snapshot"
 ~/git/system-config/scripts/check-drift.sh
 ```
 
-## Восстановление на новой NixOS
+## Восстановление на чистой NixOS
 
-1. Забрать этот репозиторий в `~/git/system-config`.
-2. Убедиться, что пользователь называется `fovendor`, либо поправить абсолютные пути в `system/etc/nixos/configuration.nix`.
-3. Применить конфиги:
+Конфигурация рассчитана на NixOS 25.11, UEFI и пользователя `fovendor` с доступом к `sudo`. На этой модели ноутбука используются отдельные настройки ACPI и NVIDIA. После установки клонируйте репозиторий в `~/git/system-config` и запустите от имени `fovendor`:
 
 ```bash
-~/git/system-config/scripts/apply.sh --rebuild
+cd ~/git/system-config
+nix-shell -p rsync --run './scripts/apply.sh --rebuild'
 ```
 
-Скрипт делает backup существующих файлов в `~/.local/state/system-config-backups/`.
+Скрипт оставляет сгенерированный установщиком `/etc/nixos/hardware-configuration.nix` с актуальными UUID дисков. Существующие файлы он сохраняет в `~/.local/state/system-config-backups/`. После сборки войдите в сессию Niri.
+
+Настройки Noctalia восстанавливаются из `system/etc/nixos/noctalia/config.toml`, включая палитру, активные обои, капсулы, панель Nothing Ear и прокрутку микрофона. Nix устанавливает закреплённый Nothing Ear 0.7.0 с исправлением для Ear (1). При переустановке сопрягите наушники заново. Данные приложений, входы в аккаунты и остальная медиатека восстанавливаются из пользовательской резервной копии.
 
 ## Про обновления VS Code, Mattermost и ChatGPT
 

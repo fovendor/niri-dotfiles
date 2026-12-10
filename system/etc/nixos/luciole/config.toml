@@ -1,0 +1,5 @@
+[browser]
+terminal_command = "ghostty --gtk-single-instance=false"
+
+[browser.keybinds]
+copy_target_path = ["Ctrl+Shift+C"]

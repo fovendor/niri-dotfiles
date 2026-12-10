@@ -7,6 +7,11 @@
 let
   # Noctalia 5.7.0 uses its own locked nixpkgs for the shell package.
   noctaliaFlake = builtins.getFlake "github:noctalia-dev/noctalia/e0a4374110154eda3c0d012f70a4e375f0f33a27";
+  # Luciole 1.1.0 uses the upstream flake's locked nixpkgs.
+  lucioleFlake = builtins.getFlake "github:noctalia-dev/luciole/cee9d89f85be28be2a7439f300edaccf13da9454";
+  luciolePkg = lucioleFlake.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    patches = (old.patches or []) ++ [ ./luciole/copy-current-folder.patch ];
+  });
   noctaliaPlugins = builtins.fetchTree {
     type = "github";
     owner = "noctalia-dev";
@@ -14,6 +19,20 @@ let
     rev = "b5d3e2d73b66e70e13474284592aa88bbc2a51d7";
     narHash = "sha256-W8zVMxjtiAtZa7gPaQN6G02Fa13WGvVIZAEV3OTlXCE=";
   };
+  noctaliaCommunityPlugins = builtins.fetchTree {
+    type = "github";
+    owner = "noctalia-dev";
+    repo = "community-plugins";
+    rev = "7301e1aaeddf3575e8778f208ea0f41f64932046";
+    narHash = "sha256-621V0VEPZf5YzaLaI99AzjxkskVu+F2WaKTbYX05ApQ=";
+  };
+  noctaliaNothingEar = pkgs.runCommand "noctalia-nothing-ear-0.7.0" {
+    nativeBuildInputs = [ pkgs.patch ];
+  } ''
+    cp -R ${noctaliaCommunityPlugins}/nothing-ear "$out"
+    chmod -R u+w "$out"
+    patch -d "$out" -p1 < ${./noctalia/nothing-ear-1.patch}
+  '';
   llmAgentsFlake = builtins.getFlake "github:numtide/llm-agents.nix/557a17f7b72887c309f03487a8085bbf349127ba";
   chatgptDesktopPkg = llmAgentsFlake.packages.${pkgs.stdenv.hostPlatform.system}.chatgpt;
   mattermostDesktopPkg = (builtins.getFlake "github:NixOS/nixpkgs/13043924aaa7375ce482ebe2494338e058282925").legacyPackages.${pkgs.stdenv.hostPlatform.system}.mattermost-desktop;
@@ -114,6 +133,25 @@ let
       exit 1
     fi
   '';
+  lucioleOpenInGhostty = pkgs.writeShellScript "luciole-open-in-ghostty" ''
+    if [ "$#" -eq 0 ]; then
+      set -- "$PWD"
+    fi
+
+    declare -A opened=()
+    for path in "$@"; do
+      folder="$path"
+      if [ ! -d "$path" ]; then
+        folder="''${path%/*}"
+        folder="''${folder:-/}"
+      fi
+      if [ -z "''${opened[$folder]+yes}" ]; then
+        opened["$folder"]=1
+        ${pkgs.ghostty}/bin/ghostty --working-directory="$folder" --gtk-single-instance=false &
+      fi
+    done
+    wait
+  '';
   nautilusNativeExtensions = pkgs.stdenv.mkDerivation {
     pname = "nautilus-native-extensions";
     version = "local-2026-06-15";
@@ -123,6 +161,7 @@ let
     ];
     buildInputs = with pkgs; [
       glib
+      gtk4
       nautilus.dev
     ];
     buildPhase = ''
@@ -335,6 +374,9 @@ let
       cc -fPIC -shared ghostty-nautilus.c -o libghostty-nautilus.so \
         $(pkg-config --cflags --libs libnautilus-extension-4)
 
+      cc -fPIC -shared ${./nautilus/copy-path.c} -o libcopy-path-nautilus.so \
+        $(pkg-config --cflags --libs libnautilus-extension-4 gtk4)
+
       runHook postBuild
     '';
     installPhase = ''
@@ -342,6 +384,8 @@ let
 
       install -Dm755 libghostty-nautilus.so \
         "$out/lib/nautilus/extensions-4/libghostty-nautilus.so"
+      install -Dm755 libcopy-path-nautilus.so \
+        "$out/lib/nautilus/extensions-4/libcopy-path-nautilus.so"
 
       for extension in ${pkgs.nautilus}/lib/nautilus/extensions-4/*.so; do
         ln -s "$extension" "$out/lib/nautilus/extensions-4/$(basename "$extension")"
@@ -905,6 +949,7 @@ in
     "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
   };
   services.gvfs.enable = true;
+  xdg.mime.defaultApplications."inode/directory" = [ "dev.noctalia.luciole.desktop" ];
   services.tumbler.enable = true;
   programs.noctalia = {
     enable = true;
@@ -912,6 +957,7 @@ in
       patches = (old.patches or []) ++ [
         ./noctalia/home-weather.patch
         ./noctalia/compact-notification-actions.patch
+        ./noctalia/tray-drawer-capsule.patch
       ];
     });
     systemd.enable = true;
@@ -921,6 +967,7 @@ in
     after = [ "noctalia-shell.service" ];
   };
   environment.etc."noctalia/plugins/screen_recorder".source = "${noctaliaPlugins}/screen_recorder";
+  environment.etc."noctalia/plugins/nothing-ear".source = noctaliaNothingEar;
   services.flatpak.enable = true;
   services.happ = {
     enable = true;
@@ -950,9 +997,20 @@ in
       home.stateVersion = "25.11";
       xdg.configFile."noctalia/config.toml".source = ./noctalia/config.toml;
       xdg.configFile."noctalia/palettes/Kanagawa Paper.json".source = ./noctalia/kanagawa-paper.json;
+      xdg.dataFile."noctalia/appearance/avatar.jpg".source = ./noctalia/appearance/avatar.jpg;
+      xdg.dataFile."noctalia/appearance/wallpaper.jpg".source = ./noctalia/appearance/wallpaper.jpg;
       home.file.".local/share/nautilus/scripts/Создать PDF из картинок" = {
         source = "${nautilusImagesToPdfScript}/bin/nautilus-create-images-pdf";
         executable = true;
+      };
+      xdg.configFile."luciole/config.toml".source = ./luciole/config.toml;
+      xdg.dataFile = {
+        "luciole/scripts/Создать PDF из картинок".source =
+          "${nautilusImagesToPdfScript}/bin/nautilus-create-images-pdf";
+        "luciole/scripts/Open in Ghostty".source = lucioleOpenInGhostty;
+        # Give Luciole's ShowItems service priority over the system Nautilus service.
+        "dbus-1/services/org.freedesktop.FileManager1.service".source =
+          "${luciolePkg}/share/dbus-1/services/dev.noctalia.luciole.FileManager1.service";
       };
       home.pointerCursor = {
         package = pkgs.bibata-cursors;
@@ -1025,6 +1083,7 @@ in
     git
     sshfs
     polkit_gnome
+    luciolePkg
     nautilus
     nautilusNativeExtensions
     sushi
@@ -1038,6 +1097,7 @@ in
     htop
     keepassxc
     python313
+    (writeShellScriptBin "pactl" ''exec ${lib.getBin pulseaudio}/bin/pactl "$@"'')
     gobject-introspection
     gobject-introspection.dev
     gtk3

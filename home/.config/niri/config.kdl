@@ -315,9 +315,10 @@ window-rule {
     open-floating true
 }
 
-// Ensure Nautilus grabs focus when opened from other apps (e.g. browser download actions).
+// Focus file manager windows opened from other apps (e.g. browser download actions).
 window-rule {
     match app-id=r#"^org\.gnome\.Nautilus$"#
+    match app-id=r#"^dev\.noctalia\.luciole$"#
     open-focused true
 }
 
@@ -371,7 +372,7 @@ binds {
     Ctrl+Alt+G hotkey-overlay-title="Open Game Engine: Godot" { spawn "godot"; }
     Ctrl+Alt+V hotkey-overlay-title="Open Code Editor: Visual Studio Code" { spawn "code"; }
     Ctrl+Alt+X hotkey-overlay-title="Open Password Manager: KeePassXC" { spawn "keepassxc"; }
-    Ctrl+Alt+N hotkey-overlay-title="Open File Manager: Nautilus" { spawn-sh "nautilus --new-window \"$HOME\""; }
+    Ctrl+Alt+N hotkey-overlay-title="Open File Manager" { spawn-sh "xdg-open \"$HOME\""; }
     Mod+D { spawn-sh "if command -v noctalia >/dev/null; then noctalia msg panel-toggle launcher; else noctalia-shell ipc call launcher toggle; fi"; }
     Mod+Cyrillic_ve { spawn-sh "if command -v noctalia >/dev/null; then noctalia msg panel-toggle launcher; else noctalia-shell ipc call launcher toggle; fi"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }

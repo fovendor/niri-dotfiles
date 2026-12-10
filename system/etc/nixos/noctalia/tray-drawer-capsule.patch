@@ -1,0 +1,244 @@
+--- a/src/shell/panel/panel.h
++++ b/src/shell/panel/panel.h
+@@ -76,6 +76,7 @@
+     return 0.0F;
+   }
+   virtual bool hasDecoration() const { return true; }
++  virtual void setSourceBarConfig(const BarConfig&) {}
+   virtual LayerShellLayer layer() const { return LayerShellLayer::Top; }
+   virtual std::string_view panelLayerToken() const { return {}; }
+   // Keyboard focus policy. `None` means the panel never takes keyboard focus, so the
+--- a/src/shell/panel/panel_manager.cpp
++++ b/src/shell/panel/panel_manager.cpp
+@@ -688,6 +688,7 @@
+   m_activePanel->setContentScale(shell::panel_surface::contentScale(m_config));
+   m_pendingOpenContext = std::string(request.context);
+   m_activePanel->setPendingOpenContext(request.context);
++  m_activePanel->setSourceBarConfig(barConfig);
+ 
+   auto panelWidth = static_cast<std::uint32_t>(m_activePanel->preferredWidth());
+   auto panelHeight = static_cast<std::uint32_t>(m_activePanel->preferredHeight());
+--- a/src/shell/tray/tray_drawer_panel.h
++++ b/src/shell/tray/tray_drawer_panel.h
+@@ -6,6 +6,7 @@
+ #include <string>
+ #include <vector>
+ 
++class Box;
+ class ConfigService;
+ class TrayService;
+ class TrayWidget;
+@@ -19,6 +20,8 @@
+   void onClose() override;
+   bool isContextActive(std::string_view context) const override;
+ 
++  void setSourceBarConfig(const BarConfig& bar) override;
++  bool hasDecoration() const override { return m_capsuleHeight == 0.0F; }
+   float preferredWidth() const override;
+   float preferredHeight() const override;
+   PanelPlacement panelPlacement() const noexcept override;
+@@ -30,7 +33,8 @@
+   void doLayout(Renderer& renderer, float width, float height) override;
+   void doUpdate(Renderer& renderer) override;
+   std::size_t currentDrawerColumns() const;
+-  std::optional<float> currentDrawerItemSize() const;
++  float drawerItemSize() const;
++  float horizontalPadding() const;
+   float resolvedItemGap() const;
+   std::size_t visibleItemCount() const;
+   std::string_view widgetName() const noexcept;
+@@ -38,4 +42,9 @@
+   TrayService* m_tray = nullptr;
+   ConfigService* m_config = nullptr;
+   std::unique_ptr<TrayWidget> m_drawerWidget;
++  BarConfig m_sourceBar;
++  WidgetBarCapsuleSpec m_capsule;
++  float m_drawerScale = 1.0F;
++  float m_capsuleHeight = 0.0F;
++  Box* m_capsuleBackground = nullptr;
+ };
+--- a/src/shell/tray/tray_drawer_panel.cpp
++++ b/src/shell/tray/tray_drawer_panel.cpp
+@@ -6,9 +6,12 @@
+ #include "shell/panel/panel_manager.h"
+ #include "shell/tray/tray_identifier.h"
+ #include "shell/tray/tray_settings.h"
++#include "ui/builders.h"
++#include "ui/controls/box.h"
+ #include "util/string_utils.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <vector>
+ 
+ TrayDrawerPanel::TrayDrawerPanel(TrayService* tray, ConfigService* config) : m_tray(tray), m_config(config) {}
+@@ -40,67 +43,68 @@
+   return resolved.drawerBackgroundOpacity;
+ }
+ 
+-std::optional<float> TrayDrawerPanel::currentDrawerItemSize() const {
+-  return m_config != nullptr ? tray::resolvedTrayOptions(*m_config, {}, widgetName()).drawerItemSize : std::nullopt;
++void TrayDrawerPanel::setSourceBarConfig(const BarConfig& bar) {
++  m_sourceBar = bar;
++  m_drawerScale = contentScale();
++  m_capsuleHeight = 0.0F;
++  if (m_config == nullptr) {
++    return;
++  }
++  m_capsule = tray::resolvedTrayCapsuleSpec(*m_config, bar, widgetName());
++  if (!m_capsule.enabled || panelPlacement() != PanelPlacement::Floating) {
++    return;
++  }
++
++  const auto& widgets = m_config->config().widgets;
++  const auto widget = widgets.find(std::string(widgetName()));
++  m_drawerScale = resolveWidgetContentScale(bar.scale, widget != widgets.end() ? &widget->second : nullptr);
++  m_capsuleHeight = std::max(1.0F, std::round(static_cast<float>(bar.thickness) * bar.capsuleThickness));
++}
++
++float TrayDrawerPanel::drawerItemSize() const {
++  const auto size = tray::resolvedTrayOptions(*m_config, {}, widgetName()).drawerItemSize;
++  const float logicalSize = size.value_or(Style::baseGlyphSize) * m_drawerScale;
++  return hasDecoration() ? logicalSize : std::min(logicalSize, m_capsuleHeight);
++}
++
++float TrayDrawerPanel::horizontalPadding() const {
++  return hasDecoration() ? scaled(Style::panelPadding) : m_capsule.padding * m_drawerScale;
+ }
+ 
+ float TrayDrawerPanel::resolvedItemGap() const {
+-  float gap = Style::spaceXs;
+-  if (m_config == nullptr) {
+-    return gap;
+-  }
+-
++  const float gap = static_cast<float>(m_sourceBar.widgetSpacing);
+   const auto resolved = tray::resolvedTrayOptions(*m_config, {}, widgetName());
+-  if (!m_config->config().bars.empty()) {
+-    gap = static_cast<float>(m_config->config().bars.front().widgetSpacing);
+-  }
+-  if (!resolved.options.matchAdjacentSpacing || m_config->config().bars.empty()) {
+-    return gap;
+-  }
+-  const auto capsule = tray::resolvedTrayCapsuleSpec(*m_config, m_config->config().bars.front(), widgetName());
+-  const float padding = capsule.enabled ? capsule.padding * contentScale() : 0.0F;
+-  return gap + 2.0F * padding;
++  return resolved.options.matchAdjacentSpacing && m_capsule.enabled
++      ? gap + 2.0F * m_capsule.padding * m_drawerScale
++      : gap;
+ }
+ 
+ float TrayDrawerPanel::preferredWidth() const {
+-  const float itemSize = scaled(currentDrawerItemSize().value_or(Style::baseGlyphSize));
+-  const float gap = resolvedItemGap();
+-  const std::size_t drawerColumns = currentDrawerColumns();
+-  const std::size_t cols = std::min<std::size_t>(drawerColumns, std::max<std::size_t>(1, visibleItemCount()));
+-  const float contentWidth = static_cast<float>(cols) * itemSize + static_cast<float>(cols > 1 ? cols - 1 : 0) * gap;
+-  const float panelPadding = scaled(Style::panelPadding) * 2.0F;
+-  return contentWidth + panelPadding;
++  const std::size_t cols = std::clamp<std::size_t>(visibleItemCount(), 1, currentDrawerColumns());
++  const float contentWidth = static_cast<float>(cols) * drawerItemSize() + static_cast<float>(cols - 1) * resolvedItemGap();
++  return std::ceil(contentWidth + horizontalPadding() * 2.0F);
+ }
+ 
+ float TrayDrawerPanel::preferredHeight() const {
+-  const float itemSize = scaled(currentDrawerItemSize().value_or(Style::baseGlyphSize));
+-  const float gap = resolvedItemGap();
++  const float itemSize = drawerItemSize();
+   const std::size_t count = std::max<std::size_t>(1, visibleItemCount());
+-  const std::size_t drawerColumns = currentDrawerColumns();
+-  const std::size_t rows = (count + drawerColumns - 1U) / drawerColumns;
+-  const float contentHeight = static_cast<float>(rows) * itemSize + static_cast<float>(rows > 1 ? rows - 1 : 0) * gap;
+-  const float panelPadding = scaled(Style::panelPadding) * 2.0F;
+-  return contentHeight + panelPadding;
++  const std::size_t columns = currentDrawerColumns();
++  const std::size_t rows = (count + columns - 1U) / columns;
++  const float extraRows = static_cast<float>(rows - 1U) * (itemSize + resolvedItemGap());
++  const float firstRowHeight = hasDecoration() ? itemSize + scaled(Style::panelPadding) * 2.0F : m_capsuleHeight;
++  return std::ceil(firstRowHeight + extraRows);
+ }
+ 
+ void TrayDrawerPanel::create() {
+   if (m_config == nullptr) {
+     return;
+-  }
+-
+-  float widgetSpacing = Style::spaceXs;
+-  std::string barPosition = "top";
+-  if (!m_config->config().bars.empty()) {
+-    const auto& barConfig = m_config->config().bars.front();
+-    widgetSpacing = static_cast<float>(barConfig.widgetSpacing);
+-    barPosition = barConfig.position;
+   }
+ 
+   auto resolved = tray::resolvedTrayOptions(
+       *m_config,
+       TrayWidgetDefinitionContext{
+-          .barPosition = barPosition,
+-          .inlineEntryGap = widgetSpacing,
++          .barPosition = m_sourceBar.position,
++          .inlineEntryGap = static_cast<float>(m_sourceBar.widgetSpacing),
+       },
+       widgetName()
+   );
+@@ -108,13 +112,10 @@
+   options.drawerMode = false;
+   options.itemActivated = [] { PanelManager::instance().closePanelById("tray-drawer"); };
+   options.panelGridMode = true;
+-  options.customItemSize = resolved.drawerItemSize;
++  options.customItemSize = drawerItemSize() / m_drawerScale;
+   m_drawerWidget = std::make_unique<TrayWidget>(*m_config, m_tray, std::move(options));
+-  m_drawerWidget->setContentScale(contentScale());
+-  if (!m_config->config().bars.empty()) {
+-    const auto& barConfig = m_config->config().bars.front();
+-    m_drawerWidget->setBarCapsuleSpec(tray::resolvedTrayCapsuleSpec(*m_config, barConfig, widgetName()));
+-  }
++  m_drawerWidget->setContentScale(m_drawerScale);
++  m_drawerWidget->setBarCapsuleSpec(m_capsule);
+   m_drawerWidget->setAnimationManager(m_animations);
+   // Replacing the icon grid is structural. An update-only frame ignores the layout
+   // invalidation raised by those new nodes, so they stay stacked at the origin.
+@@ -139,11 +140,29 @@
+     }
+   });
+   m_drawerWidget->create();
+-  setRoot(m_drawerWidget->releaseRoot());
++  auto trayRoot = m_drawerWidget->releaseRoot();
++  if (hasDecoration()) {
++    setRoot(std::move(trayRoot));
++    return;
++  }
++
++  auto root = ui::node({});
++  auto background = ui::box({
++      .out = &m_capsuleBackground,
++      .fill = scaleAlpha(m_capsule.fill, detachedBackgroundOpacityOverride().value_or(m_capsule.opacity)),
++  });
++  background->setHitTestVisible(false);
++  if (m_capsule.border.has_value()) {
++    background->setBorder(*m_capsule.border, m_capsule.borderWidth * m_drawerScale);
++  }
++  root->addChild(std::move(background));
++  root->addChild(std::move(trayRoot));
++  setRoot(std::move(root));
+ }
+ 
+ void TrayDrawerPanel::onClose() {
+   m_drawerWidget.reset();
++  m_capsuleBackground = nullptr;
+   clearReleasedRoot();
+ }
+ 
+@@ -159,6 +178,12 @@
+     return;
+   }
+   m_drawerWidget->layout(renderer, width, height);
++  if (m_capsuleBackground != nullptr) {
++    m_capsuleBackground->setSize(width, height);
++    m_capsuleBackground->setRadius(m_drawerWidget->resolvedBarCapsuleRadius(width, height));
++    auto* trayRoot = m_drawerWidget->outerNode();
++    trayRoot->setPosition(horizontalPadding(), std::round(std::max(0.0F, height - trayRoot->height()) * 0.5F));
++  }
+ }
+ 
+ void TrayDrawerPanel::doUpdate(Renderer& renderer) {

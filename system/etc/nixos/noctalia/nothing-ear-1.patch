@@ -1,0 +1,200 @@
+--- a/scripts/protocol.py
++++ b/scripts/protocol.py
+@@ -14,8 +14,8 @@
+ from dataclasses import dataclass
+ 
+ MAGIC = bytes([0x55, 0x60])
+-# Replies start 55 60 and pushes the buds send unprompted 55 20; both carry a
+-# CRC, which the second byte's 0x20 bit flags.
++# Replies start 55 60 and unsolicited pushes start 55 20. Both set the
++# second byte's CRC flag, including the Ear (1) replies without a trailer.
+ SOF = 0x55
+ CRC_FLAG = 0x20
+ HEADER_LEN = 8
+@@ -164,11 +164,13 @@
+ 
+     A persistent socket splits and coalesces frames arbitrarily, so frames
+     must never be assumed to align with individual recv() calls. Feed raw
+-    bytes in as they arrive; complete, CRC-validated frames come out.
++    bytes in as they arrive. Ear (1) replies use the same header and payload
++    but omit the CRC trailer despite setting the CRC flag.
+     """
+ 
+-    def __init__(self) -> None:
++    def __init__(self, *, legacy_replies: bool = False) -> None:
+         self._buf = bytearray()
++        self._legacy_replies = legacy_replies
+ 
+     def feed(self, data: bytes) -> list[Frame]:
+         self._buf += data
+@@ -203,20 +205,21 @@
+         if payload_len > MAX_PAYLOAD:
+             del buf[:1]
+             return self._try_extract_one()
+-        total_len = HEADER_LEN + payload_len + CRC_LEN
++        if self._legacy_replies and (buf[1] not in (0x20, 0x60) or buf[2] != 0x01):
++            del buf[:1]
++            return self._try_extract_one()
++        body_len = HEADER_LEN + payload_len
++        total_len = body_len if self._legacy_replies else body_len + CRC_LEN
+         if len(buf) < total_len:
+             return None
+ 
+-        frame_bytes = bytes(buf[:total_len])
+-        header_and_payload = frame_bytes[: HEADER_LEN + payload_len]
+-        crc_bytes = frame_bytes[HEADER_LEN + payload_len : total_len]
+-        expected_crc = crc16(header_and_payload)
+-        actual_crc = crc_bytes[0] | (crc_bytes[1] << 8)
+-
+-        if actual_crc != expected_crc:
+-            # desync: drop the start byte we matched on and resync forward
+-            del buf[:1]
+-            return self._try_extract_one()
++        header_and_payload = bytes(buf[:body_len])
++        if not self._legacy_replies:
++            actual_crc = buf[body_len] | (buf[body_len + 1] << 8)
++            if actual_crc != crc16(header_and_payload):
++                # desync: drop the start byte we matched on and resync forward
++                del buf[:1]
++                return self._try_extract_one()
+ 
+         cmd = header_and_payload[3] | (header_and_payload[4] << 8)
+         seq = header_and_payload[7]
+--- a/scripts/nothing_ear_ctl.py
++++ b/scripts/nothing_ear_ctl.py
+@@ -202,6 +202,10 @@
+ def bluez_name(address: str) -> str | None:
+     match = re.search(r"^\s*Name: (.+)$", _run(["bluetoothctl", "info", address]), re.M)
+     return match.group(1).strip() if match else None
++
++
++def ear1_replies(name: str | None) -> bool:
++    return name is not None and name.casefold() == "nothing ear (1)"
+ 
+ 
+ def connect(address: str) -> socket.socket:
+@@ -242,11 +246,13 @@
+     optional: set[int] = frozenset(),
+     grace: float = 0.5,
+     raw: bytearray | None = None,
++    *,
++    legacy_replies: bool = False,
+ ) -> dict[int, p.Frame]:
+     """Read until every wait_cmds frame arrived, then up to `grace` seconds
+     more for `optional` ones that some models never answer. Bytes received
+     are also copied into `raw` (first RAW_DUMP_BYTES) when given."""
+-    parser = p.FrameParser()
++    parser = p.FrameParser(legacy_replies=legacy_replies)
+     found: dict[int, p.Frame] = {}
+     deadline = time.monotonic() + timeout
+     grace_deadline = None
+@@ -282,14 +288,18 @@
+     return descriptor
+ 
+ 
+-def identify_model(sock: socket.socket, address: str, raw: bytearray) -> dict:
++def identify_model(sock: socket.socket, name: str | None, raw: bytearray) -> dict:
+     # Asked on its own first, because which reads follow depends on the answer.
+-    sock.send(p.build_frame(p.MODEL_READ, seq=10))
+-    sock.send(p.build_frame(p.SERIAL_READ, seq=6))
+-    frames = gather(sock, {p.MODEL_RESP}, timeout=1.5, optional={p.SERIAL_RESP}, raw=raw)
++    if ear1_replies(name):
++        sock.send(p.build_frame(p.SERIAL_READ, seq=6))
++        frames = gather(sock, {p.SERIAL_RESP}, timeout=1.5, raw=raw, legacy_replies=True)
++    else:
++        sock.send(p.build_frame(p.MODEL_READ, seq=10))
++        sock.send(p.build_frame(p.SERIAL_READ, seq=6))
++        frames = gather(sock, {p.MODEL_RESP}, timeout=1.5, optional={p.SERIAL_RESP}, raw=raw)
+     model_id = p.parse_model(frames[p.MODEL_RESP].payload) if p.MODEL_RESP in frames else None
+     serial = p.parse_serial(frames[p.SERIAL_RESP].payload) if p.SERIAL_RESP in frames else None
+-    model = m.identify(model_id, serial, bluez_name(address))
++    model = m.identify(model_id, serial, name)
+     if model_id:
+         model["model_id"] = model_id
+     return model
+@@ -335,13 +345,14 @@
+     # The model doesn't change between polls, so only spend a round-trip on
+     # it once per device and carry the result forward from the disk cache.
+     model = None if identify else cached_model(address)
++    name = bluez_name(address) if model is None else None
+     raw = bytearray()
+ 
+     with channel_lock(wait=lock_wait):
+         sock = connect(address)
+         try:
+             if model is None:
+-                model = identify_model(sock, address, raw)
++                model = identify_model(sock, name, raw)
+             reads = [p.BATTERY_READ, p.ANC_READ, p.FIRMWARE_READ, p.LATENCY_READ]
+             wanted = {p.BATTERY_RESP, p.ANC_RESP, p.FIRMWARE_RESP, p.LATENCY_RESP}
+             optional = set()
+@@ -370,7 +381,8 @@
+                 optional.add(p.CUSTOM_EQ_RESP)
+             for seq, cmd in enumerate(reads, start=1):
+                 sock.send(p.build_frame(cmd, seq=seq))
+-            frames = gather(sock, wanted, optional=optional, raw=raw)
++            frames = gather(sock, wanted, optional=optional, raw=raw,
++                            legacy_replies=ear1_replies(name) or model["base"] == "B181")
+         except OSError as e:
+             raise os_error(e, "read", reply=raw.hex(" ")) from e
+         finally:
+@@ -441,8 +453,9 @@
+     apps do (1, 2, 3... per connection) and keeps every frame sent and
+     received, so a write the earbuds ignore can be reported byte for byte."""
+ 
+-    def __init__(self, sock: socket.socket) -> None:
++    def __init__(self, sock: socket.socket, *, legacy_replies: bool = False) -> None:
+         self.sock = sock
++        self.legacy_replies = legacy_replies
+         self.seq = 0
+         self.log: list[str] = []
+ 
+@@ -454,7 +467,8 @@
+ 
+     def gather(self, wait_cmds: set[int], timeout: float, optional: set[int] = frozenset()) -> dict[int, p.Frame]:
+         raw = bytearray()
+-        frames = gather(self.sock, wait_cmds, timeout=timeout, optional=optional, raw=raw)
++        frames = gather(self.sock, wait_cmds, timeout=timeout, optional=optional, raw=raw,
++                        legacy_replies=self.legacy_replies)
+         if raw:
+             self.log.append("rx " + raw.hex(" "))
+         return frames
+@@ -525,7 +539,9 @@
+     try:
+         with channel_lock(wait=WRITE_LOCK_WAIT):
+             sock = connect(address)
+-            link = Link(sock)
++            model = cached_model(address)
++            legacy_replies = model["base"] == "B181" if model else ear1_replies(bluez_name(address))
++            link = Link(sock, legacy_replies=legacy_replies)
+             try:
+                 yield link
+             finally:
+--- a/tests/test_errors.py
++++ b/tests/test_errors.py
+@@ -118,6 +118,25 @@
+             result = run_cli("status", "--mac", ADDRESS)
+         self.assertTrue(result["connected"])
+ 
++    def test_ear1_accepts_fragmented_replies_without_crc(self):
++        serial = p.build_frame(p.SERIAL_RESP, bytes(8), seq=6)[:-2]
++        battery = bytes.fromhex("55 60 01 07 40 05 00 01 02 02 64 03 64")
++        anc = bytes.fromhex("55 60 01 1e 40 03 00 02 01 03 00")
++        sock = Mock()
++        sock.recv.side_effect = closed_after(serial, battery[:7], battery[7:] + anc)
++
++        with patch.object(ctl, "connect", return_value=sock), patch.object(
++            ctl, "bluez_name", return_value="Nothing ear (1)"
++        ):
++            result = run_cli("status", "--mac", ADDRESS)
++
++        self.assertTrue(result["connected"])
++        self.assertEqual(result["model"]["base"], "B181")
++        self.assertEqual(result["battery"]["left"]["level"], 100)
++        self.assertEqual(result["battery"]["right"]["level"], 100)
++        self.assertEqual(result["anc"], {"mode": "anc", "strength": "low"})
++        self.assertEqual(p.FrameParser().feed(battery + anc), [])
++
+     def test_not_connected_skips_paging(self):
+         with patch.object(ctl, "_run", return_value="Name: CMF Buds 2\nConnected: no"), patch.object(
+             ctl, "resolve_rfcomm_channel"
