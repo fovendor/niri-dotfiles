@@ -49,7 +49,7 @@ copy_file "$home_dir/.nvidia-settings-rc" "home/dotfiles/.nvidia-settings-rc"
 for dir in \
   niri ghostty kitty alacritty btop htop yazi broot superfile \
   gtk-3.0 gtk-4.0 fontconfig environment.d autostart mpv \
-  qBittorrent godot systemd
+  qBittorrent godot systemd wireplumber
 do
   copy_dir "$home_dir/.config/$dir" "home/.config/$dir" \
     --exclude='*.lock' \
@@ -80,6 +80,7 @@ copy_file "$home_dir/.config/Mattermost/app-state.json" "home/.config/Mattermost
 copy_file "$home_dir/.config/mimeapps.list" "home/.config/mimeapps.list"
 copy_file "$home_dir/.config/user-dirs.dirs" "home/.config/user-dirs.dirs"
 copy_file "$home_dir/.config/user-dirs.locale" "home/.config/user-dirs.locale"
+copy_dir "$home_dir/.local/share/wireplumber/scripts" "home/.local/share/wireplumber/scripts"
 copy_dir "$home_dir/.local/share/applications" "home/.local/share/applications"
 amnezia_desktop="$repo_root/home/.local/share/applications/AmneziaVPN.desktop"
 if [[ -f "$amnezia_desktop" ]]; then

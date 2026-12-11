@@ -88,7 +88,7 @@ restore_file "home/dotfiles/.nvidia-settings-rc" "$home_dir/.nvidia-settings-rc"
 for dir in \
   niri ghostty kitty alacritty btop htop yazi broot superfile \
   gtk-3.0 gtk-4.0 fontconfig environment.d autostart mpv \
-  qBittorrent godot systemd
+  qBittorrent godot systemd wireplumber
 do
   restore_dir "home/.config/$dir" "$home_dir/.config/$dir"
 done
@@ -98,6 +98,7 @@ restore_dir "home/.config/Mattermost" "$home_dir/.config/Mattermost"
 restore_file "home/.config/mimeapps.list" "$home_dir/.config/mimeapps.list"
 restore_file "home/.config/user-dirs.dirs" "$home_dir/.config/user-dirs.dirs"
 restore_file "home/.config/user-dirs.locale" "$home_dir/.config/user-dirs.locale"
+restore_dir "home/.local/share/wireplumber/scripts" "$home_dir/.local/share/wireplumber/scripts"
 restore_dir "home/.local/share/applications" "$home_dir/.local/share/applications"
 restore_dir "home/.local/share/nautilus/scripts" "$home_dir/.local/share/nautilus/scripts"
 restore_dir "external/alien-sperm/flydigi-vader5" "$home_dir/.local/share/alien-sperm/flydigi-vader5"
